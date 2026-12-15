@@ -1,114 +1,318 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="csrf-token" content="{{ csrf_token() }}">
-<title>DrinkHelper 管理後台</title>
-<style>
-body{margin:0;background:#fdfbf7;color:#4a3b32;font-family:Arial,"Noto Sans TC",sans-serif}
-header{background:#8c6d53;color:white;padding:20px}
-main{max-width:1100px;margin:20px auto;padding:0 14px}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.card{background:white;border:1px solid #eadfd3;border-radius:12px;padding:16px;margin-bottom:15px}
-.stat{font-size:25px;font-weight:bold;color:#8c6d53}
-table{width:100%;border-collapse:collapse;background:white}
-th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}
-button{background:#8c6d53;color:white;border:0;border-radius:7px;padding:8px 12px}
-select,input{padding:8px;border:1px solid #d8c8b9;border-radius:7px}
-a{color:#8c6d53}
-.table-wrap{overflow-x:auto}
-@media(max-width:650px){.cards{grid-template-columns:1fr}table{min-width:800px}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrinkHelper 店家管理後台</title>
+  <style>
+    :root {
+      --bg-cream: #FAF6F0;
+      --card-bg: #FFFDF9;
+      --tea-light: #F3E7D8;
+      --tea-border: #E2CBB0;
+      --caramel: #A66E38;
+      --caramel-hover: #8C5828;
+      --brown-dark: #4A321F;
+      --brown-muted: #7D634E;
+      --pearl-badge: #EFE0CD;
+      --shadow: 0 6px 18px rgba(74, 50, 31, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--brown-dark);
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #F5E8D7 0%, #EAD4B9 100%);
+      border: 1px solid var(--tea-border);
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      color: var(--brown-dark);
+    }
+
+    header .subtitle {
+      font-size: 0.88rem;
+      color: var(--brown-muted);
+      margin-top: 2px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button, a.btn-link {
+      cursor: pointer;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--caramel);
+      background-color: var(--tea-light);
+      color: var(--brown-dark);
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.18s ease;
+    }
+
+    button:hover, a.btn-link:hover {
+      background-color: #E7D3BA;
+      transform: translateY(-1px);
+    }
+
+    button.primary {
+      background-color: var(--caramel);
+      color: #FFFDF9;
+      border-color: var(--caramel);
+    }
+
+    button.primary:hover {
+      background-color: var(--caramel-hover);
+      border-color: var(--caramel-hover);
+    }
+
+    select {
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--tea-border);
+      background-color: #FFFBF4;
+      color: var(--brown-dark);
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--tea-border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .poll-note {
+      font-size: 0.88rem;
+      color: var(--brown-muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      background-color: var(--tea-light);
+      color: var(--brown-dark);
+      font-weight: 700;
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 2px solid var(--tea-border);
+    }
+
+    td {
+      border-bottom: 1px solid #EFE3D3;
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    tr:hover td {
+      background-color: #FAF3E8;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background-color: var(--pearl-badge);
+      color: var(--brown-dark);
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid var(--tea-border);
+    }
+
+    .status-done {
+      background-color: #DFF0D8;
+      border-color: #B2D8A3;
+      color: #2E5E1E;
+    }
+
+    .status-cancel {
+      background-color: #F8D7DA;
+      border-color: #E5A9AF;
+      color: #7A222B;
+    }
+
+    .feedback {
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--caramel-hover);
+    }
+  </style>
 </head>
 <body>
-<header>
-<h1>🥤 DrinkHelper 管理後台</h1>
-<div>日期：{{ today }}</div>
-<a href="{{ url_for('admin_logout') }}" style="color:white">登出</a>
-</header>
+  <header>
+    <div>
+      <h1>🧋 DrinkHelper 店家管理後台</h1>
+      <div class="subtitle">即時接單與訂單狀態管理</div>
+    </div>
+    <div class="row">
+      <span>管理員：<strong>{{ user.email }}</strong></span>
+      <a href="{{ url_for('index') }}" class="btn-link">回點餐首頁</a>
+      <form action="{{ url_for('logout') }}" method="post" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <button type="submit">登出</button>
+      </form>
+    </div>
+  </header>
 
-<main>
-<div class="cards">
-<div class="card">
-<div>今日訂單數</div>
-<div class="stat">{{ total_count }}</div>
-</div>
-<div class="card">
-<div>製作中</div>
-<div class="stat">{{ making_count }}</div>
-</div>
-<div class="card">
-<div>今日營業額</div>
-<div class="stat">NT$ {{ revenue }}</div>
-</div>
-</div>
+  <section class="card">
+    <div class="toolbar">
+      <div class="row">
+        <button type="button" id="refresh-btn" class="primary">立即重新整理</button>
+        <span class="poll-note" id="poll-status">每 5 秒自動更新訂單中...</span>
+      </div>
+      <div class="poll-note" id="order-count">共 0 筆訂單</div>
+    </div>
 
-<div class="card">
-<h2>歷史訂單查詢</h2>
-<form method="GET" action="{{ url_for('admin_history') }}">
-<input type="date" name="date" value="{{ today }}">
-<button type="submit">查詢日期</button>
-</form>
-</div>
+    <div id="admin-feedback" class="feedback"></div>
+    <div id="admin-orders-area" class="poll-note">正在載入訂單...</div>
+  </section>
 
-<div class="card">
-<h2>訂單列表</h2>
-<div class="table-wrap">
-<table>
-<thead>
-<tr>
-<th>訂單編號</th>
-<th>顧客</th>
-<th>顧客 Gmail</th>
-<th>飲料</th>
-<th>杯數</th>
-<th>杯型</th>
-<th>糖冰</th>
-<th>加料</th>
-<th>金額</th>
-<th>備註</th>
-<th>狀態</th>
-<th>更新</th>
-</tr>
-</thead>
-<tbody>
-{% for order in orders %}
-<tr>
-<td>{{ order.order_no }}</td>
-<td>{{ order.customer_name }}</td>
-<td>{{ order.customer_email }}</td>
-<td>{{ order.drink }}</td>
-<td>{{ order.quantity }}</td>
-<td>{{ order.size }}</td>
-<td>{{ order.sugar }}／{{ order.ice }}</td>
-<td>{{ order.topping }}</td>
-<td>NT$ {{ order.price * order.quantity }}</td>
-<td>{{ order.note or "無" }}</td>
-<td>{{ order.status }}</td>
-<td>
-<form method="POST" action="{{ url_for('update_status', order_id=order.id) }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<select name="status">
-<option value="製作中" {% if order.status == "製作中" %}selected{% endif %}>製作中</option>
-<option value="已完成" {% if order.status == "已完成" %}selected{% endif %}>已完成</option>
-<option value="已取消" {% if order.status == "已取消" %}selected{% endif %}>已取消</option>
-</select>
-<button type="submit">更新</button>
-</form>
-</td>
-</tr>
-{% else %}
-<tr><td colspan="12">目前沒有訂單。</td></tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
-</div>
-</main>
+  <script>
+    const CSRF_TOKEN = {{ csrf_token | tojson }};
+    const STATUSES = {{ statuses | tojson }};
 
-<script>
-setTimeout(()=>location.reload(),5000);
-</script>
+    function statusClass(status) {
+      if (status === "已完成") return "badge status-done";
+      if (status === "已取消") return "badge status-cancel";
+      return "badge";
+    }
+
+    async function updateStatus(orderId, newStatus) {
+      const fb = document.getElementById("admin-feedback");
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": CSRF_TOKEN
+        },
+        body: JSON.stringify({
+          status: newStatus,
+          csrf_token: CSRF_TOKEN
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        fb.textContent = data.error || `更新訂單 #${orderId} 狀態失敗`;
+        return;
+      }
+      fb.textContent = `已將訂單 #${orderId} 更新為「${data.order.status}」`;
+      loadAdminOrders();
+    }
+
+    async function loadAdminOrders() {
+      const area = document.getElementById("admin-orders-area");
+      const countEl = document.getElementById("order-count");
+      const pollEl = document.getElementById("poll-status");
+
+      const res = await fetch("/api/orders");
+      if (!res.ok) {
+        area.textContent = "無法取得訂單資料，請確認是否已使用管理員帳號登入。";
+        return;
+      }
+      const data = await res.json();
+      const orders = data.orders || [];
+      countEl.textContent = `共 ${orders.length} 筆訂單`;
+
+      const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+      pollEl.textContent = `每 5 秒自動更新（上次更新：${now}）`;
+
+      if (orders.length === 0) {
+        area.textContent = "目前還沒有顧客下單。";
+        return;
+      }
+
+      area.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>單號 / 時間</th>
+              <th>顧客</th>
+              <th>飲品與備註</th>
+              <th>甜度 / 冰塊</th>
+              <th>數量 / 金額</th>
+              <th>目前狀態</th>
+              <th>變更狀態</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${orders.map(o => `
+              <tr>
+                <td>
+                  <strong>#${o.id}</strong><br>
+                  <small style="color:#7D634E;">${o.created_at || ""}</small>
+                </td>
+                <td>
+                  ${o.user_name || ""}<br>
+                  <small style="color:#7D634E;">${o.user_email || ""}</small>
+                </td>
+                <td>
+                  <strong>${o.drink_name}</strong>
+                  ${o.note ? `<br><small style="color:#7D634E;">備註：${o.note}</small>` : ""}
+                </td>
+                <td>${o.sweetness} / ${o.ice}</td>
+                <td>${o.qty} 杯 / <strong>$${o.total}</strong></td>
+                <td><span class="${statusClass(o.status)}">${o.status}</span></td>
+                <td>
+                  <select data-order-id="${o.id}" onchange="updateStatus(this.dataset.orderId, this.value)">
+                    ${STATUSES.map(st => `
+                      <option value="${st}" ${st === o.status ? "selected" : ""}>${st}</option>
+                    `).join("")}
+                  </select>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    document.getElementById("refresh-btn").addEventListener("click", loadAdminOrders);
+    loadAdminOrders();
+    setInterval(loadAdminOrders, 5000);
+  </script>
 </body>
 </html>
