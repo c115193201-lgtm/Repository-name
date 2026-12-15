@@ -146,6 +146,50 @@
       font-weight: 500;
     }
 
+    #status-popup-area {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 340px;
+    }
+
+    .status-toast {
+      padding: 14px 16px;
+      border-radius: 14px;
+      box-shadow: 0 10px 24px rgba(74, 50, 31, 0.18);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      border: 1px solid var(--tea-border);
+    }
+
+    .status-toast.done {
+      background-color: #E7F5E2;
+      border-color: #9EC98E;
+      color: #265218;
+    }
+
+    .status-toast.cancel {
+      background-color: #FDE4E7;
+      border-color: #E39DA5;
+      color: #7A1E28;
+    }
+
+    .status-toast button.close-toast {
+      padding: 2px 8px;
+      font-size: 0.82rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.7);
+      border-color: currentColor;
+      color: inherit;
+    }
+
     .recommend-box {
       margin-top: 14px;
       padding: 12px 14px;
@@ -226,6 +270,8 @@
   </style>
 </head>
 <body>
+  <div id="status-popup-area"></div>
+
   <header>
     <div>
       <h1>🧋 DrinkHelper</h1>
@@ -304,6 +350,9 @@
     const IS_LOGGED_IN = {{ 'true' if user else 'false' }};
     const CSRF_TOKEN = {{ csrf_token | tojson }};
 
+    const lastKnownStatus = {};
+    const notifiedFinalStatus = {};
+
     const params = new URLSearchParams(window.location.search);
     const err = params.get("error");
     if (err) {
@@ -317,6 +366,29 @@
       };
       box.textContent = map[err] || ("登入發生錯誤：" + err);
       box.style.display = "block";
+    }
+
+    function showOrderNotification(order) {
+      if (order.status !== "已完成" && order.status !== "已取消") return;
+      const notifyKey = `${order.id}:${order.status}`;
+      if (notifiedFinalStatus[notifyKey]) return;
+      notifiedFinalStatus[notifyKey] = true;
+
+      const area = document.getElementById("status-popup-area");
+      const toast = document.createElement("div");
+      const isDone = order.status === "已完成";
+      toast.className = `status-toast ${isDone ? "done" : "cancel"}`;
+
+      const text = isDone
+        ? `🧋 訂單 #${order.id}（${order.drink_name}）已完成，可以取餐囉！`
+        : `⚠️ 訂單 #${order.id}（${order.drink_name}）已取消。`;
+
+      toast.innerHTML = `
+        <div>${text}</div>
+        <button type="button" class="close-toast" aria-label="關閉通知">✕</button>
+      `;
+      toast.querySelector(".close-toast").addEventListener("click", () => toast.remove());
+      area.appendChild(toast);
     }
 
     document.querySelectorAll("#texture-buttons button").forEach(btn => {
@@ -349,8 +421,20 @@
       const res = await fetch("/api/orders");
       if (!res.ok) return;
       const data = await res.json();
+      const orders = data.orders || [];
+
+      orders.forEach(o => {
+        const prev = lastKnownStatus[o.id];
+        if (prev !== undefined && prev !== o.status && (o.status === "已完成" || o.status === "已取消")) {
+          showOrderNotification(o);
+        } else if (prev === undefined && (o.status === "已完成" || o.status === "已取消")) {
+          showOrderNotification(o);
+        }
+        lastKnownStatus[o.id] = o.status;
+      });
+
       const area = document.getElementById("orders-area");
-      if (!data.orders || data.orders.length === 0) {
+      if (orders.length === 0) {
         area.textContent = "目前尚無訂單，快點一杯吧！";
         return;
       }
@@ -360,7 +444,7 @@
             <tr><th>單號</th><th>飲品</th><th>甜度 / 冰塊</th><th>數量</th><th>金額</th><th>狀態</th></tr>
           </thead>
           <tbody>
-            ${data.orders.map(o => `
+            ${orders.map(o => `
               <tr>
                 <td><strong>#${o.id}</strong></td>
                 <td>${o.drink_name}${o.note ? `<br><small style="color:#7D634E;">備註：${o.note}</small>` : ""}</td>
@@ -396,6 +480,7 @@
         msgEl.textContent = data.error || "送出失敗";
         return;
       }
+      lastKnownStatus[data.order.id] = data.order.status;
       msgEl.textContent = `已建立訂單 #${data.order.id}（${data.order.drink_name} x${data.order.qty}），目前狀態：${data.order.status}`;
       e.target.reset();
       loadOrders();
