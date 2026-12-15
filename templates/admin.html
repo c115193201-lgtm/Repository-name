@@ -1,201 +1,114 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DrinkHelper 店家管理後台</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            background-color: #fdfbf7;
-            color: #4a3b32;
-            font-family: "Microsoft JhengHei", sans-serif;
-        }
-        .header-bg {
-            background-color: #8c6d53;
-            color: white;
-            border-bottom-left-radius: 20px;
-            border-bottom-right-radius: 20px;
-        }
-        .card {
-            border: none;
-            border-radius: 16px;
-            background-color: #ffffff;
-            box-shadow: 0 4px 15px rgba(140, 109, 83, 0.08);
-        }
-        .stat-card {
-            background-color: #fcf4ec;
-            border: 1px solid #f2e3d5;
-            border-radius: 14px;
-        }
-        .btn-primary {
-            background-color: #8c6d53;
-            border-color: #8c6d53;
-        }
-        .btn-primary:hover {
-            background-color: #735741;
-            border-color: #735741;
-        }
-        .table-custom th {
-            background-color: #f2e3d5;
-            color: #4a3b32;
-            border-top: none;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>DrinkHelper 管理後台</title>
+<style>
+body{margin:0;background:#fdfbf7;color:#4a3b32;font-family:Arial,"Noto Sans TC",sans-serif}
+header{background:#8c6d53;color:white;padding:20px}
+main{max-width:1100px;margin:20px auto;padding:0 14px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:white;border:1px solid #eadfd3;border-radius:12px;padding:16px;margin-bottom:15px}
+.stat{font-size:25px;font-weight:bold;color:#8c6d53}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}
+button{background:#8c6d53;color:white;border:0;border-radius:7px;padding:8px 12px}
+select,input{padding:8px;border:1px solid #d8c8b9;border-radius:7px}
+a{color:#8c6d53}
+.table-wrap{overflow-x:auto}
+@media(max-width:650px){.cards{grid-template-columns:1fr}table{min-width:800px}}
+</style>
 </head>
 <body>
-    <!-- 頂部標題區塊 -->
-    <div class="header-bg text-center py-4 px-3 mb-4 shadow-sm">
-        <h2 class="fw-bold mb-1">🏪 DrinkHelper 店家管理後台</h2>
-        <p class="mb-0 text-light opacity-75">訂單管理與營業狀況總覽</p>
-    </div>
+<header>
+<h1>🥤 DrinkHelper 管理後台</h1>
+<div>日期：{{ today }}</div>
+<a href="{{ url_for('admin_logout') }}" style="color:white">登出</a>
+</header>
 
-    <div class="container mb-5">
-        <!-- 數據統計看板 -->
-        <div class="row g-3 mb-4">
-            <div class="col-6 col-md-3">
-                <div class="stat-card p-3 text-center shadow-sm">
-                    <div class="text-muted fw-semibold small mb-1">📋 今日訂單</div>
-                    <div class="fs-3 fw-bold text-dark" id="stat-total-count">0</div>
-                    <div class="text-muted small mt-1">累積訂單數量</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-card p-3 text-center shadow-sm">
-                    <div class="text-muted fw-semibold small mb-1">💰 今日營業額</div>
-                    <div class="fs-3 fw-bold text-success" id="stat-total-revenue">$0</div>
-                    <div class="text-muted small mt-1">已接收訂單金額</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-card p-3 text-center shadow-sm">
-                    <div class="text-muted fw-semibold small mb-1">⏳ 待處理訂單</div>
-                    <div class="fs-3 fw-bold text-warning" id="stat-pending-count">0</div>
-                    <div class="text-muted small mt-1">等待店家處理</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-card p-3 text-center shadow-sm">
-                    <div class="text-muted fw-semibold small mb-1">✅ 已完成訂單</div>
-                    <div class="fs-3 fw-bold text-primary" id="stat-completed-count">0</div>
-                    <div class="text-muted small mt-1">完成製作的訂單</div>
-                </div>
-            </div>
-        </div>
+<main>
+<div class="cards">
+<div class="card">
+<div>今日訂單數</div>
+<div class="stat">{{ total_count }}</div>
+</div>
+<div class="card">
+<div>製作中</div>
+<div class="stat">{{ making_count }}</div>
+</div>
+<div class="card">
+<div>今日營業額</div>
+<div class="stat">NT$ {{ revenue }}</div>
+</div>
+</div>
 
-        <!-- 顧客訂單管理區塊 -->
-        <div class="card p-4 shadow-sm">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4 class="fw-bold mb-0" style="color: #6e523b;">📦 顧客訂單管理</h4>
-                <button class="btn btn-primary btn-sm fw-bold" onclick="loadOrders()">🔄 重新整理</button>
-            </div>
+<div class="card">
+<h2>歷史訂單查詢</h2>
+<form method="GET" action="{{ url_for('admin_history') }}">
+<input type="date" name="date" value="{{ today }}">
+<button type="submit">查詢日期</button>
+</form>
+</div>
 
-            <div class="table-responsive">
-                <table class="table table-hover align-middle table-custom">
-                    <thead>
-                        <tr>
-                            <th>訂單編號</th>
-                            <th>顧客姓名</th>
-                            <th>品項與規格</th>
-                            <th>杯數/金額</th>
-                            <th>狀態</th>
-                            <th>操作控制</th>
-                        </tr>
-                    </thead>
-                    <tbody id="orders-table-body">
-                        <tr>
-                            <td colspan="6" class="text-center text-muted py-4">目前尚無任何訂單</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+<div class="card">
+<h2>訂單列表</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>訂單編號</th>
+<th>顧客</th>
+<th>顧客 Gmail</th>
+<th>飲料</th>
+<th>杯數</th>
+<th>杯型</th>
+<th>糖冰</th>
+<th>加料</th>
+<th>金額</th>
+<th>備註</th>
+<th>狀態</th>
+<th>更新</th>
+</tr>
+</thead>
+<tbody>
+{% for order in orders %}
+<tr>
+<td>{{ order.order_no }}</td>
+<td>{{ order.customer_name }}</td>
+<td>{{ order.customer_email }}</td>
+<td>{{ order.drink }}</td>
+<td>{{ order.quantity }}</td>
+<td>{{ order.size }}</td>
+<td>{{ order.sugar }}／{{ order.ice }}</td>
+<td>{{ order.topping }}</td>
+<td>NT$ {{ order.price * order.quantity }}</td>
+<td>{{ order.note or "無" }}</td>
+<td>{{ order.status }}</td>
+<td>
+<form method="POST" action="{{ url_for('update_status', order_id=order.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<select name="status">
+<option value="製作中" {% if order.status == "製作中" %}selected{% endif %}>製作中</option>
+<option value="已完成" {% if order.status == "已完成" %}selected{% endif %}>已完成</option>
+<option value="已取消" {% if order.status == "已取消" %}selected{% endif %}>已取消</option>
+</select>
+<button type="submit">更新</button>
+</form>
+</td>
+</tr>
+{% else %}
+<tr><td colspan="12">目前沒有訂單。</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+</main>
 
-    <script>
-        let isFirstLoad = true;
-
-        function loadOrders() {
-            fetch('/api/admin/orders')
-                .then(res => res.json())
-                .then(data => {
-                    const tbody = document.getElementById('orders-table-body');
-                    
-                    if (!data.orders || data.orders.length === 0) {
-                        // 只有在完全沒有資料時才顯示提示
-                        if (isFirstLoad) {
-                            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">目前尚無任何訂單</td></tr>`;
-                        }
-                        updateStats(0, 0, 0, 0);
-                        return;
-                    }
-
-                    isFirstLoad = false;
-                    tbody.innerHTML = '';
-
-                    let totalRevenue = 0;
-                    let pendingCount = 0;
-                    let completedCount = 0;
-
-                    data.orders.forEach(order => {
-                        totalRevenue += order.total_price;
-                        if (order.status === '待處理') pendingCount++;
-                        if (order.status === '已完成') completedCount++;
-
-                        let statusBadgeClass = 'bg-warning text-dark';
-                        if (order.status === '已完成') statusBadgeClass = 'bg-success text-white';
-                        if (order.status === '已取消') statusBadgeClass = 'bg-danger text-white';
-
-                        tbody.innerHTML += `
-                            <tr>
-                                <td><code>${order.token}</code></td>
-                                <td class="fw-bold">${order.customer_name}</td>
-                                <td>${order.drink_name}<br><small class="text-muted">${order.sugar} / ${order.ice} / ${order.size} / 加料:${order.topping}</small></td>
-                                <td>${order.quantity} 杯<br><strong class="text-success">$${order.total_price}</strong></td>
-                                <td><span class="badge ${statusBadgeClass}">${order.status}</span></td>
-                                <td>
-                                    <div class="btn-group btn-group-sm">
-                                        <button class="btn btn-outline-success" onclick="updateStatus('${order.token}', '已完成')">完成</button>
-                                        <button class="btn btn-outline-danger" onclick="updateStatus('${order.token}', '已取消')">取消</button>
-                                    </div>
-                                </td>
-                            </tr>
-                        `;
-                    });
-
-                    updateStats(data.orders.length, totalRevenue, pendingCount, completedCount);
-                })
-                .catch(err => {
-                    console.log('背景同步中...');
-                });
-        }
-
-        function updateStats(total, revenue, pending, completed) {
-            document.getElementById('stat-total-count').innerText = total;
-            document.getElementById('stat-total-revenue').innerText = `$${revenue}`;
-            document.getElementById('stat-pending-count').innerText = pending;
-            document.getElementById('stat-completed-count').innerText = completed;
-        }
-
-        function updateStatus(token, newStatus) {
-            fetch(`/api/admin/update_status/${token}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: newStatus })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    loadOrders();
-                } else {
-                    alert('更新狀態失敗');
-                }
-            });
-        }
-
-        // 初始載入並每 5 秒背景靜默更新
-        loadOrders();
-        setInterval(loadOrders, 5000);
-    </script>
+<script>
+setTimeout(()=>location.reload(),5000);
+</script>
 </body>
 </html>
