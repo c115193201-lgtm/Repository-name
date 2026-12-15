@@ -1,390 +1,184 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="csrf-token" content="{{ csrf_token() }}">
-<title>DrinkHelper 智慧飲料店</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#fdfbf7;color:#4a3b32;font-family:Arial,"Noto Sans TC",sans-serif}
-header{background:#8c6d53;color:white;padding:22px 16px;text-align:center}
-header h1{margin:0 0 7px}
-.container{max-width:850px;margin:22px auto;padding:0 14px}
-.card{background:white;border:1px solid #eadfd3;border-radius:14px;padding:18px;margin-bottom:16px}
-.notice{background:#fff0d9;padding:13px;border-radius:10px;color:#8b4b1f;font-weight:bold}
-button,.btn{border:0;border-radius:9px;padding:12px 16px;background:#8c6d53;color:white;cursor:pointer;font-size:15px;text-decoration:none;display:inline-block}
-button:disabled{opacity:.5;cursor:not-allowed}
-.google{background:#fff;color:#444;border:1px solid #ccc;width:100%;font-weight:bold}
-input,select,textarea{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #d8c8b9;border-radius:8px;font-size:15px;background:white}
-label{font-weight:bold}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.small{font-size:13px;color:#77695e}
-.flash{padding:10px;background:#f8eadb;border-radius:8px;margin:8px 0}
-.drink-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.drink{background:#f8f3ed;padding:10px;border-radius:9px}
-.status-banner{margin-top:10px;padding:10px 12px;border-radius:8px;background:#f8f3ed}
-@media(max-width:520px){.grid{grid-template-columns:1fr}.drink-grid{grid-template-columns:1fr 1fr}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrinkHelper 智慧點餐</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; line-height: 1.5; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button { cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid #333; background: #fff; }
+    button.primary { background: #111; color: #fff; }
+    .alert { padding: 10px 14px; border-radius: 8px; background: #fff3cd; border: 1px solid #ffe69c; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid #eee; padding: 8px; text-align: left; }
+    .badge { padding: 2px 8px; border-radius: 999px; background: #eef2ff; font-size: 0.85em; }
+  </style>
 </head>
 <body>
-<header>
-<h1>🥤 DrinkHelper</h1>
-<div>找到今天最適合你的那一杯</div>
-</header>
-
-<div class="container">
-  <div class="card">
-    <div class="notice">
-      每筆線上訂單最多 35 杯，超過 35 杯請電話訂購：0900-878787
+  <header class="row" style="justify-content: space-between; margin-bottom: 16px;">
+    <h1>DrinkHelper</h1>
+    <div>
+      {% if user %}
+        <span>已登入：<strong>{{ user.name }}</strong> ({{ user.email }})</span>
+        {% if is_admin %}
+          <a href="{{ url_for('admin_page') }}" style="margin-left: 10px;">前往管理後台</a>
+        {% endif %}
+        <form action="{{ url_for('logout') }}" method="post" style="display:inline; margin-left: 10px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button type="submit">登出</button>
+        </form>
+      {% else %}
+        {% if google_configured %}
+          <a href="{{ url_for('google_login') }}">
+            <button type="button" class="primary">使用 Google 帳號登入</button>
+          </a>
+        {% else %}
+          <button type="button" disabled>Google 登入尚未設定</button>
+        {% endif %}
+      {% endif %}
     </div>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="flash">{{ message }}</div>
-      {% endfor %}
-    {% endwith %}
+  </header>
 
-    {% if customer %}
-      <p>已登入：<strong>{{ customer.email }}</strong></p>
-      <p class="small">登入方式：{{ session.get("auth_method", "") }}</p>
-      <a class="btn" href="{{ url_for('logout') }}">顧客登出</a>
-    {% else %}
-      <h2>顧客登入</h2>
-      <p class="small">登入後才能開始點餐。可選擇以下任一方式。</p>
-      <a class="btn google" href="{{ url_for('google_login') }}">使用 Google 帳號登入</a>
-      <hr style="border:0;border-top:1px solid #eee;margin:20px 0">
-      <h3>使用 Gmail 驗證碼登入</h3>
-      <form method="POST" action="{{ url_for('send_code') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label for="loginEmailSend">Gmail 電子郵件</label>
-        <input id="loginEmailSend" type="email" name="email" placeholder="example@gmail.com" required>
-        <button type="submit">寄送 6 位數驗證碼</button>
-      </form>
-      <form method="POST" action="{{ url_for('verify_code') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label for="loginEmailVerify">Gmail</label>
-        <input id="loginEmailVerify" type="email" name="email" placeholder="請輸入剛才收驗證碼的 Gmail" required>
-        <label for="loginCode">6 位數驗證碼</label>
-        <input id="loginCode" type="text" name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
-        <button type="submit">驗證並登入</button>
-      </form>
-    {% endif %}
-  </div>
+  <div id="error-box" class="alert" style="display:none;"></div>
 
-  {% if customer %}
-  <div class="card">
-    <h2>飲料菜單</h2>
-    <div class="drink-grid">
-      {% for name, price in menu.items() %}
-        <div class="drink">{{ name }} <strong>NT$ {{ price }}</strong></div>
+  <section class="card">
+    <h2>口感推薦</h2>
+    <div class="row" id="texture-buttons">
+      {% for tex in texture_picks.keys() %}
+        <button type="button" data-texture="{{ tex }}">{{ tex }}</button>
       {% endfor %}
     </div>
-  </div>
+    <div id="recommend-result" style="margin-top: 12px;"></div>
+  </section>
 
-  <div class="card">
-    <h2>智慧飲料推薦</h2>
-    <p class="small">選擇口感、糖度與冰塊，系統會推薦一款飲料。</p>
-    <label for="mood">想喝的口感</label>
-    <select id="mood">
-      {% for item in moods %}
-        <option value="{{ item }}">{{ item }}</option>
-      {% endfor %}
-    </select>
-    <div class="grid">
-      <div>
-        <label for="sugar">糖度</label>
-        <select id="sugar">
-          {% for item in sugars %}
-            <option value="{{ item }}">{{ item }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label for="ice">冰塊</label>
-        <select id="ice">
-          {% for item in ices %}
-            <option value="{{ item }}">{{ item }}</option>
-          {% endfor %}
-        </select>
-      </div>
-    </div>
-    <button type="button" id="recommendBtn" onclick="recommend()">幫我推薦</button>
-    <p id="recommendResult"></p>
-  </div>
-
-  <div class="card" id="orderCard">
-    <h2>我要點餐</h2>
-    <form id="orderForm">
-      <label for="name">顧客姓名（限中英文，不可輸入符號）</label>
-      <input id="name" maxlength="30" required pattern="[\u4e00-\u9fffA-Za-z]{1,30}" placeholder="請輸入姓名">
-
-      <label for="drink">飲料品項</label>
-      <select id="drink">
-        {% for name, price in menu.items() %}
-          <option value="{{ name }}">{{ name }} - NT$ {{ price }}</option>
+  <section class="card">
+    <h2>立即點餐（共 {{ menu|length }} 款）</h2>
+    <form id="order-form" class="row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <select name="drink_id" id="drink-select" required>
+        {% for item in menu %}
+          <option value="{{ item.id }}">{{ item.name }}（${{ item.price }} / {{ item.texture }}）</option>
         {% endfor %}
       </select>
-
-      <div class="grid">
-        <div>
-          <label for="quantity">杯數（1～35）</label>
-          <select id="quantity">
-            {% for n in range(1,36) %}
-              <option value="{{ n }}">{{ n }} 杯</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div>
-          <label for="size">杯型</label>
-          <select id="size">
-            {% for item in sizes %}
-              <option value="{{ item }}">{{ item }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
-
-      <div class="grid">
-        <div>
-          <label for="orderSugar">糖度</label>
-          <select id="orderSugar">
-            {% for item in sugars %}
-              <option value="{{ item }}">{{ item }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div>
-          <label for="orderIce">冰塊</label>
-          <select id="orderIce">
-            {% for item in ices %}
-              <option value="{{ item }}">{{ item }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
-
-      <label for="topping">加料</label>
-      <select id="topping">
-        {% for item in toppings %}
-          <option value="{{ item }}">{{ item }}</option>
-        {% endfor %}
+      <select name="sweetness">
+        <option value="無糖">無糖</option>
+        <option value="微糖" selected>微糖</option>
+        <option value="半糖">半糖</option>
+        <option value="全糖">全糖</option>
       </select>
-
-      <label for="note">備註（選填）</label>
-      <textarea id="note" rows="3" maxlength="300" placeholder="例如：不要吸管"></textarea>
-
-      <button type="button" onclick="previewOrder()">預覽訂單</button>
+      <select name="ice">
+        <option value="去冰">去冰</option>
+        <option value="微冰">微冰</option>
+        <option value="少冰" selected>少冰</option>
+        <option value="正常冰">正常冰</option>
+      </select>
+      <input type="number" name="qty" min="1" max="50" value="1" style="width: 72px; padding: 7px;" />
+      <input type="text" name="note" placeholder="備註（選填）" style="padding: 7px;" />
+      <button type="submit" class="primary">送出訂單</button>
     </form>
+    <div id="order-msg" style="margin-top: 10px;"></div>
+  </section>
 
-    <div id="preview" style="display:none;margin-top:16px;background:#f8f3ed;padding:14px;border-radius:10px">
-      <h3>請確認訂單內容</h3>
-      <div id="previewText"></div>
-      <button type="button" id="submitOrderBtn" onclick="submitOrder()">確認送出訂單</button>
-    </div>
-    <div id="orderResult"></div>
-  </div>
-  {% endif %}
+  <section class="card">
+    <h2>我的訂單狀態</h2>
+    <div id="orders-area">請先登入以查看訂單狀態。</div>
+  </section>
 
-  <div class="card">
-    <h2>查詢訂單</h2>
-    <label for="trackNo">訂單編號</label>
-    <input id="trackNo" placeholder="例如 DH261215ABC123">
-    <label for="trackToken">訂單查詢密碼</label>
-    <input id="trackToken" placeholder="建立訂單時取得的查詢密碼">
-    <button type="button" onclick="checkStatus()">查詢訂單狀態</button>
-    <div id="statusResult" class="status-banner" style="display:none"></div>
-    <div id="statusNotice" class="small" style="margin-top:6px"></div>
-  </div>
+  <script>
+    const MENU = {{ menu | tojson }};
+    const TEXTURE_PICKS = {{ texture_picks | tojson }};
+    const IS_LOGGED_IN = {{ 'true' if user else 'false' }};
+    const CSRF_TOKEN = {{ csrf_token | tojson }};
 
-  <div class="card">
-    <a href="{{ url_for('admin_login') }}">店家管理員入口</a>
-  </div>
-</div>
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get("error");
+    if (err) {
+      const box = document.getElementById("error-box");
+      const map = {
+        google_not_configured: "Google 登入尚未設定，請在 Render 環境變數填寫 GOOGLE_CLIENT_ID 與 GOOGLE_CLIENT_SECRET。",
+        invalid_state: "登入狀態驗證逾時或失敗，請重新嘗試。",
+        token_exchange_failed: "Google 憑證交換失敗，請確認 Client ID、Client Secret 與重新導向 URI 是否一致。",
+        login_required: "請先使用 Google 帳號登入。",
+        admin_only: "此帳號無管理員權限。"
+      };
+      box.textContent = map[err] || ("登入發生錯誤：" + err);
+      box.style.display = "block";
+    }
 
-<script>
-const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-let orderData = null;
-let lastStatus = null;
-let poller = null;
-
-function setLine(parent, label, value) {
-  const row = document.createElement("div");
-  const strong = document.createElement("strong");
-  strong.textContent = label + "：";
-  row.appendChild(strong);
-  row.appendChild(document.createTextNode(value));
-  parent.appendChild(row);
-}
-
-async function recommend() {
-  const btn = document.getElementById("recommendBtn");
-  const resultEl = document.getElementById("recommendResult");
-  btn.disabled = true;
-  try {
-    const response = await fetch("/api/recommend", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRFToken": csrfToken
-      },
-      body: JSON.stringify({
-        mood: document.getElementById("mood").value,
-        sugar: document.getElementById("sugar").value,
-        ice: document.getElementById("ice").value
-      })
+    document.querySelectorAll("#texture-buttons button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tex = btn.dataset.texture;
+        const ids = TEXTURE_PICKS[tex] || [];
+        const items = MENU.filter(m => ids.includes(m.id));
+        document.getElementById("recommend-result").innerHTML =
+          "<strong>" + tex + "推薦：</strong>" +
+          items.map(i => `<span class="badge" style="margin-right:6px;">${i.name} ($${i.price})</span>`).join("");
+      });
     });
-    const data = await response.json();
-    if (!response.ok) {
-      resultEl.textContent = data.error || "推薦失敗";
-      return;
+
+    async function loadOrders() {
+      if (!IS_LOGGED_IN) return;
+      const res = await fetch("/api/orders");
+      if (!res.ok) return;
+      const data = await res.json();
+      const area = document.getElementById("orders-area");
+      if (!data.orders || data.orders.length === 0) {
+        area.textContent = "目前尚無訂單。";
+        return;
+      }
+      area.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>單號</th><th>飲品</th><th>甜度/冰塊</th><th>數量</th><th>金額</th><th>狀態</th></tr>
+          </thead>
+          <tbody>
+            ${data.orders.map(o => `
+              <tr>
+                <td>${o.id}</td>
+                <td>${o.drink_name}</td>
+                <td>${o.sweetness} / ${o.ice}</td>
+                <td>${o.qty}</td>
+                <td>$${o.total}</td>
+                <td><span class="badge">${o.status}</span></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
     }
-    resultEl.innerHTML = "";
-    setLine(resultEl, "推薦飲料", `${data.drink}（NT$ ${data.price}）`);
 
-    const drinkSelect = document.getElementById("drink");
-    if ([...drinkSelect.options].some(opt => opt.value === data.drink)) {
-      drinkSelect.value = data.drink;
-    }
-    document.getElementById("orderSugar").value = document.getElementById("sugar").value;
-    document.getElementById("orderIce").value = document.getElementById("ice").value;
-    document.getElementById("orderCard").scrollIntoView({ behavior: "smooth", block: "start" });
-  } finally {
-    btn.disabled = false;
-  }
-}
+    document.getElementById("order-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById("order-msg");
+      if (!IS_LOGGED_IN) {
+        msgEl.textContent = "請先點選右上角「使用 Google 帳號登入」。";
+        return;
+      }
+      const fd = new FormData(e.target);
+      const payload = Object.fromEntries(fd.entries());
+      payload.csrf_token = CSRF_TOKEN;
 
-function getOrderData() {
-  return {
-    name: document.getElementById("name").value.trim(),
-    drink: document.getElementById("drink").value,
-    quantity: Number(document.getElementById("quantity").value),
-    size: document.getElementById("size").value,
-    sugar: document.getElementById("orderSugar").value,
-    ice: document.getElementById("orderIce").value,
-    topping: document.getElementById("topping").value,
-    note: document.getElementById("note").value.trim()
-  };
-}
-
-function previewOrder() {
-  const nameInput = document.getElementById("name");
-  nameInput.value = nameInput.value.trim();
-  const form = document.getElementById("orderForm");
-  if (!form.reportValidity()) return;
-
-  orderData = getOrderData();
-  const previewText = document.getElementById("previewText");
-  previewText.innerHTML = "";
-  setLine(previewText, "姓名", orderData.name);
-  setLine(previewText, "飲料", orderData.drink);
-  setLine(previewText, "杯數", `${orderData.quantity} 杯`);
-  setLine(previewText, "杯型", orderData.size);
-  setLine(previewText, "糖度", orderData.sugar);
-  setLine(previewText, "冰塊", orderData.ice);
-  setLine(previewText, "加料", orderData.topping);
-  setLine(previewText, "備註", orderData.note || "無");
-  document.getElementById("preview").style.display = "block";
-}
-
-async function submitOrder() {
-  if (!orderData) return;
-  const btn = document.getElementById("submitOrderBtn");
-  const resultBox = document.getElementById("orderResult");
-  btn.disabled = true;
-  try {
-    const response = await fetch("/api/orders", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRFToken": csrfToken
-      },
-      body: JSON.stringify(orderData)
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.textContent = data.error || "送出失敗";
+        return;
+      }
+      msgEl.textContent = `已建立訂單 #${data.order.id}（${data.order.drink_name} x${data.order.qty}），目前狀態：${data.order.status}`;
+      e.target.reset();
+      loadOrders();
     });
-    const data = await response.json();
-    if (!response.ok) {
-      resultBox.innerHTML = "";
-      const err = document.createElement("p");
-      err.style.color = "#a34b2a";
-      err.textContent = data.error || "訂單送出失敗";
-      resultBox.appendChild(err);
-      return;
+
+    if (IS_LOGGED_IN) {
+      loadOrders();
+      setInterval(loadOrders, 5000);
     }
-
-    resultBox.innerHTML = "";
-    const title = document.createElement("h3");
-    title.textContent = "訂單成立！";
-    resultBox.appendChild(title);
-    setLine(resultBox, "訂單編號", data.order_no);
-    setLine(resultBox, "查詢密碼", data.tracking_token);
-    setLine(resultBox, "總金額", `NT$ ${data.total}`);
-
-    const warn = document.createElement("p");
-    warn.style.color = "#a34b2a";
-    warn.textContent = "請保存訂單編號與查詢密碼，遺失後無法查詢。";
-    resultBox.appendChild(warn);
-
-    document.getElementById("preview").style.display = "none";
-    document.getElementById("orderForm").reset();
-    orderData = null;
-
-    document.getElementById("trackNo").value = data.order_no;
-    document.getElementById("trackToken").value = data.tracking_token;
-    lastStatus = null;
-    await checkStatus();
-    startPolling(data.order_no, data.tracking_token);
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-async function checkStatus() {
-  const orderNo = document.getElementById("trackNo").value.trim();
-  const token = document.getElementById("trackToken").value.trim();
-  const statusEl = document.getElementById("statusResult");
-  const noticeEl = document.getElementById("statusNotice");
-  statusEl.style.display = "block";
-
-  if (!orderNo || !token) {
-    statusEl.textContent = "請輸入訂單編號與訂單查詢密碼。";
-    return;
-  }
-
-  const response = await fetch("/api/order-status", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRFToken": csrfToken
-    },
-    body: JSON.stringify({ order_no: orderNo, token: token })
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    statusEl.textContent = data.error || "查詢失敗";
-    return;
-  }
-
-  statusEl.textContent =
-    `訂單 ${data.order_no}｜${data.drink}｜${data.quantity} 杯｜目前狀態：${data.status}`;
-
-  if (lastStatus !== null && lastStatus !== data.status) {
-    noticeEl.textContent = `狀態已更新為「${data.status}」（${new Date().toLocaleTimeString("zh-Hant")}）`;
-  }
-  lastStatus = data.status;
-
-  if (data.status === "已完成" || data.status === "已取消") {
-    clearInterval(poller);
-    poller = null;
-  }
-}
-
-function startPolling(orderNo, token) {
-  clearInterval(poller);
-  poller = setInterval(() => {
-    document.getElementById("trackNo").value = orderNo;
-    document.getElementById("trackToken").value = token;
-    checkStatus();
-  }, 30000);
-}
-</script>
+  </script>
 </body>
 </html>
