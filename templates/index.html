@@ -324,13 +324,17 @@
         document.querySelectorAll("#texture-buttons button").forEach(b => b.classList.remove("active-tex"));
         btn.classList.add("active-tex");
         const tex = btn.dataset.texture;
-        const ids = TEXTURE_PICKS[tex] || [];
-        const items = MENU.filter(m => ids.includes(m.id));
+        const ids = (TEXTURE_PICKS[tex] || []).slice(0, 1);
+        const picked = MENU.find(m => ids.includes(m.id));
         const box = document.getElementById("recommend-result");
         box.style.display = "block";
-        box.innerHTML =
-          "<strong>" + tex + "精選：</strong> " +
-          items.map(i => `<span class="badge" style="margin: 3px 6px 3px 0;">${i.name} $${i.price}</span>`).join("");
+        if (picked) {
+          box.innerHTML =
+            "<strong>" + tex + "唯一推薦：</strong> " +
+            `<span class="badge">${picked.name} $${picked.price}</span>`;
+        } else {
+          box.textContent = "目前此口感尚無推薦飲品。";
+        }
       });
     });
 
