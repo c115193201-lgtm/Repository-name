@@ -3,35 +3,247 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DrinkHelper 智慧點餐</title>
+  <title>DrinkHelper 智慧手搖點餐</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; line-height: 1.5; }
-    .card { border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    button { cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid #333; background: #fff; }
-    button.primary { background: #111; color: #fff; }
-    .alert { padding: 10px 14px; border-radius: 8px; background: #fff3cd; border: 1px solid #ffe69c; margin-bottom: 16px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { border-bottom: 1px solid #eee; padding: 8px; text-align: left; }
-    .badge { padding: 2px 8px; border-radius: 999px; background: #eef2ff; font-size: 0.85em; }
+    :root {
+      --bg-cream: #FAF6F0;
+      --card-bg: #FFFDF9;
+      --tea-light: #F3E7D8;
+      --tea-border: #E2CBB0;
+      --caramel: #A66E38;
+      --caramel-hover: #8C5828;
+      --brown-dark: #4A321F;
+      --brown-muted: #7D634E;
+      --pearl-badge: #EFE0CD;
+      --shadow: 0 6px 18px rgba(74, 50, 31, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--brown-dark);
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #F5E8D7 0%, #EAD4B9 100%);
+      border: 1px solid var(--tea-border);
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      color: var(--brown-dark);
+      letter-spacing: 0.5px;
+    }
+
+    header .subtitle {
+      font-size: 0.88rem;
+      color: var(--brown-muted);
+      margin-top: 2px;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--tea-border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.2rem;
+      color: var(--brown-dark);
+      border-left: 4px solid var(--caramel);
+      padding-left: 10px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      cursor: pointer;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--caramel);
+      background-color: var(--tea-light);
+      color: var(--brown-dark);
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: all 0.18s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #E7D3BA;
+      transform: translateY(-1px);
+    }
+
+    button.primary {
+      background-color: var(--caramel);
+      color: #FFFDF9;
+      border-color: var(--caramel);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background-color: var(--caramel-hover);
+      border-color: var(--caramel-hover);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.active-tex {
+      background-color: var(--caramel);
+      color: #FFFDF9;
+    }
+
+    select, input {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--tea-border);
+      background-color: #FFFBF4;
+      color: var(--brown-dark);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--caramel);
+      box-shadow: 0 0 0 3px rgba(166, 110, 56, 0.15);
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 12px;
+      background-color: #FCE8D5;
+      border: 1px solid #E5B285;
+      color: #6E3B14;
+      margin-bottom: 18px;
+      font-weight: 500;
+    }
+
+    .recommend-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background-color: var(--tea-light);
+      border: 1px dashed var(--caramel);
+      display: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    th {
+      background-color: var(--tea-light);
+      color: var(--brown-dark);
+      font-weight: 700;
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 2px solid var(--tea-border);
+    }
+
+    td {
+      border-bottom: 1px solid #EFE3D3;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    tr:hover td {
+      background-color: #FAF3E8;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background-color: var(--pearl-badge);
+      color: var(--brown-dark);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--tea-border);
+    }
+
+    .status-done {
+      background-color: #DFF0D8;
+      border-color: #B2D8A3;
+      color: #2E5E1E;
+    }
+
+    .status-cancel {
+      background-color: #F8D7DA;
+      border-color: #E5A9AF;
+      color: #7A222B;
+    }
+
+    a.admin-link {
+      color: var(--caramel-hover);
+      font-weight: 700;
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background-color: #FFFDF9;
+      border: 1px solid var(--caramel);
+      margin-left: 8px;
+    }
+
+    a.admin-link:hover {
+      background-color: var(--tea-light);
+    }
+
+    #order-msg {
+      margin-top: 12px;
+      font-weight: 600;
+      color: var(--caramel-hover);
+    }
   </style>
 </head>
 <body>
-  <header class="row" style="justify-content: space-between; margin-bottom: 16px;">
-    <h1>DrinkHelper</h1>
+  <header>
     <div>
+      <h1>🧋 DrinkHelper</h1>
+      <div class="subtitle">選一款最適合今天心情的手搖飲</div>
+    </div>
+    <div class="row">
       {% if user %}
-        <span>已登入：<strong>{{ user.name }}</strong> ({{ user.email }})</span>
+        <span>嗨，<strong>{{ user.name }}</strong></span>
         {% if is_admin %}
-          <a href="{{ url_for('admin_page') }}" style="margin-left: 10px;">前往管理後台</a>
+          <a href="{{ url_for('admin_page') }}" class="admin-link">管理後台</a>
         {% endif %}
-        <form action="{{ url_for('logout') }}" method="post" style="display:inline; margin-left: 10px;">
+        <form action="{{ url_for('logout') }}" method="post" style="display:inline;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
           <button type="submit">登出</button>
         </form>
       {% else %}
         {% if google_configured %}
-          <a href="{{ url_for('google_login') }}">
+          <a href="{{ url_for('google_login') }}" style="text-decoration:none;">
             <button type="button" class="primary">使用 Google 帳號登入</button>
           </a>
         {% else %}
@@ -50,7 +262,7 @@
         <button type="button" data-texture="{{ tex }}">{{ tex }}</button>
       {% endfor %}
     </div>
-    <div id="recommend-result" style="margin-top: 12px;"></div>
+    <div id="recommend-result" class="recommend-box"></div>
   </section>
 
   <section class="card">
@@ -74,16 +286,16 @@
         <option value="少冰" selected>少冰</option>
         <option value="正常冰">正常冰</option>
       </select>
-      <input type="number" name="qty" min="1" max="50" value="1" style="width: 72px; padding: 7px;" />
-      <input type="text" name="note" placeholder="備註（選填）" style="padding: 7px;" />
+      <input type="number" name="qty" min="1" max="50" value="1" style="width: 76px;" />
+      <input type="text" name="note" placeholder="備註（例如：加珍珠、少冰塊）" style="min-width: 190px;" />
       <button type="submit" class="primary">送出訂單</button>
     </form>
-    <div id="order-msg" style="margin-top: 10px;"></div>
+    <div id="order-msg"></div>
   </section>
 
   <section class="card">
     <h2>我的訂單狀態</h2>
-    <div id="orders-area">請先登入以查看訂單狀態。</div>
+    <div id="orders-area" style="color: var(--brown-muted);">請先使用 Google 帳號登入以查看即時訂單狀態。</div>
   </section>
 
   <script>
@@ -109,14 +321,24 @@
 
     document.querySelectorAll("#texture-buttons button").forEach(btn => {
       btn.addEventListener("click", () => {
+        document.querySelectorAll("#texture-buttons button").forEach(b => b.classList.remove("active-tex"));
+        btn.classList.add("active-tex");
         const tex = btn.dataset.texture;
         const ids = TEXTURE_PICKS[tex] || [];
         const items = MENU.filter(m => ids.includes(m.id));
-        document.getElementById("recommend-result").innerHTML =
-          "<strong>" + tex + "推薦：</strong>" +
-          items.map(i => `<span class="badge" style="margin-right:6px;">${i.name} ($${i.price})</span>`).join("");
+        const box = document.getElementById("recommend-result");
+        box.style.display = "block";
+        box.innerHTML =
+          "<strong>" + tex + "精選：</strong> " +
+          items.map(i => `<span class="badge" style="margin: 3px 6px 3px 0;">${i.name} $${i.price}</span>`).join("");
       });
     });
+
+    function statusClass(status) {
+      if (status === "已完成") return "badge status-done";
+      if (status === "已取消") return "badge status-cancel";
+      return "badge";
+    }
 
     async function loadOrders() {
       if (!IS_LOGGED_IN) return;
@@ -125,23 +347,23 @@
       const data = await res.json();
       const area = document.getElementById("orders-area");
       if (!data.orders || data.orders.length === 0) {
-        area.textContent = "目前尚無訂單。";
+        area.textContent = "目前尚無訂單，快點一杯吧！";
         return;
       }
       area.innerHTML = `
         <table>
           <thead>
-            <tr><th>單號</th><th>飲品</th><th>甜度/冰塊</th><th>數量</th><th>金額</th><th>狀態</th></tr>
+            <tr><th>單號</th><th>飲品</th><th>甜度 / 冰塊</th><th>數量</th><th>金額</th><th>狀態</th></tr>
           </thead>
           <tbody>
             ${data.orders.map(o => `
               <tr>
-                <td>${o.id}</td>
-                <td>${o.drink_name}</td>
+                <td><strong>#${o.id}</strong></td>
+                <td>${o.drink_name}${o.note ? `<br><small style="color:#7D634E;">備註：${o.note}</small>` : ""}</td>
                 <td>${o.sweetness} / ${o.ice}</td>
                 <td>${o.qty}</td>
                 <td>$${o.total}</td>
-                <td><span class="badge">${o.status}</span></td>
+                <td><span class="${statusClass(o.status)}">${o.status}</span></td>
               </tr>
             `).join("")}
           </tbody>
@@ -153,7 +375,7 @@
       e.preventDefault();
       const msgEl = document.getElementById("order-msg");
       if (!IS_LOGGED_IN) {
-        msgEl.textContent = "請先點選右上角「使用 Google 帳號登入」。";
+        msgEl.textContent = "請先點選右上角「使用 Google 帳號登入」再送出訂單喔！";
         return;
       }
       const fd = new FormData(e.target);
