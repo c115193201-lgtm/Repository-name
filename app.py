@@ -49,17 +49,21 @@ MENU = [
     {"id": 20, "name": "鳳梨冰茶", "price": 60, "texture": "酸甜口感"},
 ]
 
+# 減少 5 個，保留 5 個口感，各自對應 1 款不同飲料與建議甜度/冰塊
 TEXTURE_PICKS = {
-    "咀嚼口感": [1],   # 黑糖珍珠鮮奶
-    "清爽口感": [8],   # 高山青茶
-    "酸甜口感": [14],  # 百香雙響炮
-    "奶香濃郁": [3],   # 芋圓紅茶拿鐵
-    "茶韻回甘": [11],  # 冷泡烏龍
-    "果香解膩": [16],  # 葡萄柚綠茶
-    "滑順綿密": [7],   # 布丁紅茶
-    "古早懷舊": [5],   # 仙草凍冬瓜茶
-    "淡雅花香": [10],  # 茉莉香片
-    "涼感沁心": [12],  # 小黃瓜薄荷綠
+    "咀嚼口感": {"drink_ids": [1], "sweetness": "微糖", "ice": "少冰"},
+    "清爽口感": {"drink_ids": [8], "sweetness": "無糖", "ice": "微冰"},
+    "酸甜口感": {"drink_ids": [14], "sweetness": "微糖", "ice": "少冰"},
+    "奶香濃郁": {"drink_ids": [3], "sweetness": "微糖", "ice": "少冰"},
+    "茶韻回甘": {"drink_ids": [11], "sweetness": "無糖", "ice": "微冰"},
+}
+
+ADDON_PRICES = {
+    "": 0,
+    "珍珠(+10元)": 10,
+    "椰果(+10元)": 10,
+    "布丁(+10元)": 10,
+    "冰淇淋(+10元)": 10,
 }
 
 VALID_STATUSES = ["製作中", "已完成", "已取消"]
@@ -220,12 +224,14 @@ def api_orders():
         return jsonify({"error": "飲品或數量格式不正確"}), 400
 
     drink = next((item for item in MENU if item["id"] == drink_id), None)
-    if not drink or qty < 1 or qty > 50:
-        return jsonify({"error": "請選擇有效飲品與數量（1～50）"}), 400
+    if not drink or qty < 1 or qty > 35:
+        return jsonify({"error": "請選擇有效飲品與數量（1～35）"}), 400
 
     sweetness = (data.get("sweetness") or "微糖").strip()
     ice = (data.get("ice") or "少冰").strip()
     note = (data.get("note") or "").strip()[:100]
+    addon_price = ADDON_PRICES.get(note, 0)
+    unit_price = drink["price"] + addon_price
 
     order = {
         "id": str(uuid.uuid4())[:8].upper(),
@@ -233,9 +239,9 @@ def api_orders():
         "user_name": user["name"],
         "drink_id": drink["id"],
         "drink_name": drink["name"],
-        "price": drink["price"],
+        "price": unit_price,
         "qty": qty,
-        "total": drink["price"] * qty,
+        "total": unit_price * qty,
         "sweetness": sweetness,
         "ice": ice,
         "note": note,
