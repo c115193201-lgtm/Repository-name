@@ -32,7 +32,6 @@
       line-height: 1.6;
     }
 
-    /* 滿版粉色頂部橫幅 + 棕色文字（比照截圖結構） */
     .top-banner {
       background-color: var(--pink-header);
       border-bottom: 1px solid var(--pink-border);
@@ -104,7 +103,6 @@
       background-color: var(--btn-brown-hover);
     }
 
-    /* 下方白底圓角卡片區 */
     .container {
       max-width: 760px;
       margin: 20px auto 0;
@@ -174,7 +172,7 @@
       background-color: var(--btn-brown-hover);
     }
 
-    select, input[type="text"] {
+    select {
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--card-border);
@@ -184,7 +182,7 @@
       outline: none;
     }
 
-    select:focus, input[type="text"]:focus {
+    select:focus {
       border-color: var(--btn-brown);
       background-color: #FFFFFF;
     }
@@ -309,7 +307,7 @@
   <header class="top-banner">
     <div class="banner-inner">
       <h1>🧋 DrinkHelper 智慧手搖點餐</h1>
-      <div class="notice-line">超過35杯，請撥打0900-878787訂購</div>
+      <div class="notice-line">超過35杯 請撥打0900-878787訂購</div>
 
       <div class="auth-line">
         {% if user %}
@@ -356,13 +354,13 @@
             <option value="{{ item.id }}">{{ item.name }}（${{ item.price }} / {{ item.texture }}）</option>
           {% endfor %}
         </select>
-        <select name="sweetness">
+        <select name="sweetness" id="sweetness-select">
           <option value="無糖">無糖</option>
           <option value="微糖" selected>微糖</option>
           <option value="半糖">半糖</option>
           <option value="全糖">全糖</option>
         </select>
-        <select name="ice">
+        <select name="ice" id="ice-select">
           <option value="去冰">去冰</option>
           <option value="微冰">微冰</option>
           <option value="少冰" selected>少冰</option>
@@ -373,7 +371,13 @@
             <option value="{{ n }}" {% if n == 1 %}selected{% endif %}>{{ n }} 杯</option>
           {% endfor %}
         </select>
-        <input type="text" name="note" placeholder="備註（例如：加珍珠、少冰塊）" style="min-width: 190px;" />
+        <select name="note" id="note-select">
+          <option value="" selected>不加料（備註）</option>
+          <option value="珍珠(+10元)">珍珠(+10元)</option>
+          <option value="椰果(+10元)">椰果(+10元)</option>
+          <option value="布丁(+10元)">布丁(+10元)</option>
+          <option value="冰淇淋(+10元)">冰淇淋(+10元)</option>
+        </select>
         <button type="submit" class="submit-btn">送出訂單</button>
       </form>
       <div id="order-msg"></div>
@@ -437,19 +441,28 @@
         document.querySelectorAll("#texture-buttons button").forEach(b => b.classList.remove("active-tex"));
         btn.classList.add("active-tex");
         const tex = btn.dataset.texture;
-        const ids = (TEXTURE_PICKS[tex] || []).slice(0, 1);
+        const cfg = TEXTURE_PICKS[tex] || {};
+        const ids = (cfg.drink_ids || []).slice(0, 1);
         const picked = MENU.find(m => ids.includes(m.id));
+        const sweetness = cfg.sweetness || "微糖";
+        const ice = cfg.ice || "少冰";
+
         const box = document.getElementById("recommend-result");
         const selectEl = document.getElementById("drink-select");
+        const sweetEl = document.getElementById("sweetness-select");
+        const iceEl = document.getElementById("ice-select");
+
         box.style.display = "block";
         if (picked) {
           box.innerHTML =
             "<strong>" + tex + "唯一推薦：</strong> " +
-            `<span class="badge">${picked.name} $${picked.price}</span>` +
+            `<span class="badge">${picked.name} $${picked.price}</span> ` +
+            `<span class="badge">甜度：${sweetness}</span> ` +
+            `<span class="badge">冰塊：${ice}</span>` +
             ` <small style="color: var(--brown-muted); margin-left: 6px;">（已自動帶入下方立即點餐）</small>`;
-          if (selectEl) {
-            selectEl.value = String(picked.id);
-          }
+          if (selectEl) selectEl.value = String(picked.id);
+          if (sweetEl) sweetEl.value = sweetness;
+          if (iceEl) iceEl.value = ice;
         } else {
           box.textContent = "目前此口感尚無推薦飲品。";
         }
@@ -493,7 +506,7 @@
             ${orders.map(o => `
               <tr>
                 <td><strong>#${o.id}</strong></td>
-                <td>${o.drink_name}${o.note ? `<br><small style="color:#856B56;">備註：${o.note}</small>` : ""}</td>
+                <td>${o.drink_name}${o.note ? `<br><small style="color:#856B56;">加料/備註：${o.note}</small>` : ""}</td>
                 <td>${o.sweetness} / ${o.ice}</td>
                 <td>${o.qty}</td>
                 <td>$${o.total}</td>
@@ -527,7 +540,7 @@
         return;
       }
       lastKnownStatus[data.order.id] = data.order.status;
-      msgEl.textContent = `已建立訂單 #${data.order.id}（${data.order.drink_name} x${data.order.qty}），目前狀態：${data.order.status}`;
+      msgEl.textContent = `已建立訂單 #${data.order.id}（${data.order.drink_name} x${data.order.qty}，總計 $${data.order.total}），目前狀態：${data.order.status}`;
       e.target.reset();
       loadOrders();
     });
