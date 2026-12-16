@@ -127,11 +127,54 @@
       color: var(--brown-dark);
     }
 
+    .card h2 .menu-tip {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--brown-muted);
+    }
+
     .row {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    button.menu-item-btn {
+      cursor: pointer;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background-color: #FAF6F2;
+      color: var(--brown-dark);
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    button.menu-item-btn:hover {
+      background-color: var(--tag-bg);
+      border-color: var(--pink-border);
+    }
+
+    button.menu-item-btn.active-drink {
+      background-color: var(--btn-brown);
+      color: #FFFFFF;
+      border-color: var(--btn-brown);
+    }
+
+    button.menu-item-btn .menu-sub {
+      font-size: 0.8rem;
+      opacity: 0.8;
     }
 
     button.tex-btn {
@@ -336,6 +379,21 @@
     <div id="error-box" class="alert" style="display:none;"></div>
 
     <section class="card">
+      <h2>菜單（如想直接點餐請看菜單並點選，會自動幫你帶入下方點餐結果）</h2>
+      <div class="menu-grid" id="menu-cards">
+        {% for item in menu %}
+          <button type="button" class="menu-item-btn" data-drink-id="{{ item.id }}">
+            <div>
+              <div><strong>{{ item.name }}</strong></div>
+              <div class="menu-sub">{{ item.texture }}</div>
+            </div>
+            <div><strong>${{ item.price }}</strong></div>
+          </button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
       <h2>口感推薦</h2>
       <div class="row" id="texture-buttons">
         {% for tex in texture_picks.keys() %}
@@ -413,6 +471,27 @@
       box.style.display = "block";
     }
 
+    function syncDrinkSelection(drinkId) {
+      const selectEl = document.getElementById("drink-select");
+      if (selectEl) {
+        selectEl.value = String(drinkId);
+      }
+      document.querySelectorAll("#menu-cards .menu-item-btn").forEach(btn => {
+        btn.classList.toggle("active-drink", btn.dataset.drinkId === String(drinkId));
+      });
+    }
+
+    document.querySelectorAll("#menu-cards .menu-item-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        syncDrinkSelection(btn.dataset.drinkId);
+      });
+    });
+
+    const initialSelect = document.getElementById("drink-select");
+    if (initialSelect && initialSelect.value) {
+      syncDrinkSelection(initialSelect.value);
+    }
+
     function showOrderNotification(order) {
       if (order.status !== "已完成" && order.status !== "已取消") return;
       const notifyKey = `${order.id}:${order.status}`;
@@ -448,7 +527,6 @@
         const ice = cfg.ice || "少冰";
 
         const box = document.getElementById("recommend-result");
-        const selectEl = document.getElementById("drink-select");
         const sweetEl = document.getElementById("sweetness-select");
         const iceEl = document.getElementById("ice-select");
 
@@ -460,7 +538,7 @@
             `<span class="badge">甜度：${sweetness}</span> ` +
             `<span class="badge">冰塊：${ice}</span>` +
             ` <small style="color: var(--brown-muted); margin-left: 6px;">（已自動帶入下方立即點餐）</small>`;
-          if (selectEl) selectEl.value = String(picked.id);
+          syncDrinkSelection(picked.id);
           if (sweetEl) sweetEl.value = sweetness;
           if (iceEl) iceEl.value = ice;
         } else {
@@ -542,6 +620,9 @@
       lastKnownStatus[data.order.id] = data.order.status;
       msgEl.textContent = `已建立訂單 #${data.order.id}（${data.order.drink_name} x${data.order.qty}，總計 $${data.order.total}），目前狀態：${data.order.status}`;
       e.target.reset();
+      if (initialSelect && initialSelect.value) {
+        syncDrinkSelection(initialSelect.value);
+      }
       loadOrders();
     });
 
